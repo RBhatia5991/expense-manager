@@ -1,0 +1,5 @@
+# Automatic HTTPS reverse proxy for a single low-cost server.
+# Replace expenses.yourdomain.com with your domain pointed to your server's IP.
+expenses.yourdomain.com {
+    reverse_proxy localhost:8080
+}

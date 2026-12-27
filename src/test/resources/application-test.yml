@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:expense_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+app:
+  timezone: Asia/Kolkata
+  auth:
+    jwt-secret: test-jwt-secret-key-at-least-32-bytes-long-123456
+    jwt-ttl-days: 7
+    admin-email: admin@expensemanager.local
+    admin-phone: +919999999999
+    dev-mode: true
