@@ -27,6 +27,40 @@ class BudgetMathTest {
     }
 
     @Test
+    void midMonthBudgetDistributesAcrossRemainingDaysInclusive() {
+        // Dec 27 (31-day month): 5 days left (Dec 27..31) -> ₹5,000 / 5 = ₹1,000/day
+        long sum5 = 0;
+        for (int d = 27; d <= 31; d++) {
+            long daily = BudgetMath.dailyBaseLimitPaise(500_000L, d, 31, 27);
+            assertThat(daily).isEqualTo(100_000L);
+            sum5 += daily;
+        }
+        assertThat(sum5).isEqualTo(500_000L);
+
+        // Dec 28 (31-day month): 4 days left (Dec 28..31) -> ₹5,000 / 4 = ₹1,250/day
+        long sum4 = 0;
+        for (int d = 28; d <= 31; d++) {
+            long daily = BudgetMath.dailyBaseLimitPaise(500_000L, d, 31, 28);
+            assertThat(daily).isEqualTo(125_000L);
+            sum4 += daily;
+        }
+        assertThat(sum4).isEqualTo(500_000L);
+
+        // Dec 31 (last day): 1 day left -> ₹5,000 / 1 = ₹5,000
+        assertThat(BudgetMath.dailyBaseLimitPaise(500_000L, 31, 31, 31)).isEqualTo(500_000L);
+
+        // Arbitrary uneven budget across remaining days always sums exactly to budget
+        long budget = 500_003L;
+        for (int startDay = 1; startDay <= 31; startDay++) {
+            long sum = 0;
+            for (int d = startDay; d <= 31; d++) {
+                sum += BudgetMath.dailyBaseLimitPaise(budget, d, 31, startDay);
+            }
+            assertThat(sum).as("Sum from startDay=%d", startDay).isEqualTo(budget);
+        }
+    }
+
+    @Test
     void rolloverMatchesAllHldTableExamples() {
         // Row 1: Limit ₹1,000, Spent ₹500 -> Left ₹500, Tomorrow ₹250, Wallet ₹250
         var r1 = BudgetMath.computeRollover(100_000L, 50_000L);

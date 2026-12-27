@@ -39,18 +39,41 @@ public final class BudgetMath {
      *   day(d) = floor(B * d / N) - floor(B * (d - 1) / N)
      */
     public static long dailyBaseLimitPaise(long monthlyBudgetPaise, int dayOfMonth, int daysInMonth) {
-        if (monthlyBudgetPaise < 0) {
-            throw new IllegalArgumentException("monthlyBudgetPaise must be >= 0");
+        return dailyBaseLimitPaise(monthlyBudgetPaise, dayOfMonth, daysInMonth, 1);
+    }
+
+    /**
+     * Distributes a budget B (in paise) across the remaining days of the month starting from
+     * effectiveFromDay through daysInMonth (inclusive), so that the sum of daily base limits
+     * from day effectiveFromDay..daysInMonth equals B exactly:
+     *   remainingDays = daysInMonth - effectiveFromDay + 1
+     *   dayIndex      = dayOfMonth - effectiveFromDay + 1  (1..remainingDays)
+     *   day(d)        = floor(B * dayIndex / remainingDays) - floor(B * (dayIndex - 1) / remainingDays)
+     */
+    public static long dailyBaseLimitPaise(
+            long budgetPaise,
+            int dayOfMonth,
+            int daysInMonth,
+            int effectiveFromDay
+    ) {
+        if (budgetPaise < 0) {
+            throw new IllegalArgumentException("budgetPaise must be >= 0");
         }
         if (daysInMonth < 28 || daysInMonth > 31) {
             throw new IllegalArgumentException("daysInMonth must be between 28 and 31");
         }
-        if (dayOfMonth < 1 || dayOfMonth > daysInMonth) {
-            throw new IllegalArgumentException("dayOfMonth must be between 1 and " + daysInMonth);
+        if (effectiveFromDay < 1 || effectiveFromDay > daysInMonth) {
+            throw new IllegalArgumentException("effectiveFromDay must be between 1 and " + daysInMonth);
+        }
+        if (dayOfMonth < effectiveFromDay || dayOfMonth > daysInMonth) {
+            throw new IllegalArgumentException("dayOfMonth must be between " + effectiveFromDay + " and " + daysInMonth);
         }
 
-        long cumulativeToday = Math.floorDiv(Math.multiplyExact(monthlyBudgetPaise, dayOfMonth), daysInMonth);
-        long cumulativeYesterday = Math.floorDiv(Math.multiplyExact(monthlyBudgetPaise, dayOfMonth - 1L), daysInMonth);
+        int remainingDays = daysInMonth - effectiveFromDay + 1;
+        int dayIndex = dayOfMonth - effectiveFromDay + 1;
+
+        long cumulativeToday = Math.floorDiv(Math.multiplyExact(budgetPaise, dayIndex), remainingDays);
+        long cumulativeYesterday = Math.floorDiv(Math.multiplyExact(budgetPaise, dayIndex - 1L), remainingDays);
         return cumulativeToday - cumulativeYesterday;
     }
 

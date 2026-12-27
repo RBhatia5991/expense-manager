@@ -84,7 +84,12 @@ public class BudgetLedgerService {
         change.setCreatedAt(now);
         budgetRepo.save(change);
 
-        long newBaseLimit = BudgetMath.dailyBaseLimitPaise(totalPaise, today.getDayOfMonth(), today.lengthOfMonth());
+        long newBaseLimit = BudgetMath.dailyBaseLimitPaise(
+                totalPaise,
+                today.getDayOfMonth(),
+                today.lengthOfMonth(),
+                today.getDayOfMonth()
+        );
         todayLedger.setBaseLimitPaise(newBaseLimit);
         todayLedger.setUpdatedAt(now);
         ledgerRepo.save(todayLedger);
@@ -317,7 +322,16 @@ public class BudgetLedgerService {
 
         DailyLedger latest = latestOpt.get();
         if (!latest.getLedgerDate().isBefore(targetDate)) {
-            return existingTarget.orElse(latest);
+            DailyLedger ledger = existingTarget.orElse(latest);
+            if (ledger.getStatus() == DailyLedger.Status.OPEN) {
+                long expectedBase = resolveDailyBaseLimitPaise(userId, ledger.getLedgerDate());
+                if (ledger.getBaseLimitPaise() != expectedBase) {
+                    ledger.setBaseLimitPaise(expectedBase);
+                    ledger.setUpdatedAt(now);
+                    ledger = ledgerRepo.save(ledger);
+                }
+            }
+            return ledger;
         }
 
         LocalDate cursor = latest.getLedgerDate();
@@ -407,19 +421,33 @@ public class BudgetLedgerService {
         }
     }
 
-    private Optional<Long> resolveMonthlyBudgetPaise(Long userId, LocalDate date) {
+    private Optional<MonthlyBudgetChange> resolveMonthlyBudgetChange(Long userId, LocalDate date) {
         String ym = date.format(YEAR_MONTH_FMT);
         return budgetRepo
                 .findFirstByUserIdAndYearMonthAndEffectiveFromDayLessThanEqualOrderByEffectiveFromDayDesc(
                         userId, ym, date.getDayOfMonth()
                 )
-                .or(() -> budgetRepo.findFirstByUserIdAndYearMonthLessThanOrderByYearMonthDescEffectiveFromDayDesc(userId, ym))
-                .map(MonthlyBudgetChange::getTotalPaise);
+                .or(() -> budgetRepo.findFirstByUserIdAndYearMonthLessThanOrderByYearMonthDescEffectiveFromDayDesc(userId, ym));
+    }
+
+    private Optional<Long> resolveMonthlyBudgetPaise(Long userId, LocalDate date) {
+        return resolveMonthlyBudgetChange(userId, date).map(MonthlyBudgetChange::getTotalPaise);
     }
 
     private long resolveDailyBaseLimitPaise(Long userId, LocalDate date) {
-        return resolveMonthlyBudgetPaise(userId, date)
-                .map(total -> BudgetMath.dailyBaseLimitPaise(total, date.getDayOfMonth(), date.lengthOfMonth()))
+        String ym = date.format(YEAR_MONTH_FMT);
+        return resolveMonthlyBudgetChange(userId, date)
+                .map(change -> {
+                    int effectiveFromDay = change.getYearMonth().equals(ym)
+                            ? change.getEffectiveFromDay()
+                            : 1;
+                    return BudgetMath.dailyBaseLimitPaise(
+                            change.getTotalPaise(),
+                            date.getDayOfMonth(),
+                            date.lengthOfMonth(),
+                            effectiveFromDay
+                    );
+                })
                 .orElse(0L);
     }
 

@@ -140,11 +140,12 @@ class BudgetLedgerServiceIntegrationTest {
         assertThat(lateResp.today().effectiveLimitPaise()).isEqualTo(110_000L);
         assertThat(lateResp.today().walletBalancePaise()).isEqualTo(10_000L);
 
-        // Mid-month budget change on April 2 to ₹45,000 (Option A: ₹1,500/day from April 2 onward)
+        // Mid-month budget change on April 2 to ₹45,000 across 29 remaining days of April (Apr 2..30)
+        // floor(4_500_000 / 29) = 155_172 paise (₹1,551.72/day)
         var updatedDay2 = service.setMonthlyBudget(userId, 4_500_000L);
-        assertThat(updatedDay2.baseLimitPaise()).isEqualTo(150_000L);
+        assertThat(updatedDay2.baseLimitPaise()).isEqualTo(155_172L);
         assertThat(updatedDay2.carryInPaise()).isEqualTo(10_000L);
-        assertThat(updatedDay2.effectiveLimitPaise()).isEqualTo(160_000L);
+        assertThat(updatedDay2.effectiveLimitPaise()).isEqualTo(165_172L);
         assertThat(updatedDay2.walletBalancePaise()).isEqualTo(10_000L);
     }
 }
